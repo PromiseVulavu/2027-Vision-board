@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -31,22 +31,30 @@ button{cursor:pointer}
 #msg{min-height:1.5em}
 h1{font-family:Caveat,cursive;font-weight:700;line-height:1.05;color:var(--btn)}
 .note p{font-family:Caveat,cursive;font-weight:700;font-size:1.75rem}
+#nf,#af{display:flex;align-items:end;gap:8px;max-width:340px;padding:0;background:none;margin:12px 0;font-size:.85rem}
+#nf label,#af label{flex:1}
+#nf input,#af input,#nf button,#af button{font-size:.85rem;padding:5px 8px}
+#tick{flex:none;align-self:end;width:30px;height:30px;border-radius:50%;background:#1e8e3e;color:#fff;font:700 18px/30px system-ui;text-align:center}
+#tick[hidden]{display:none}
 </style>
 </head>
 <body>
 <main>
+<button id="theme" type="button" style="float:right"></button>
 <h1 id="title">My 2027 vision board</h1>
 <div>Pin what you want this year to hold. Your board stays in this browser.</div>
-<form id="nf"><label>Your name<input id="name" maxlength="24" autocomplete="given-name"></label><button class="main">Save name</button></form>
+<form id="nf"><label>Your name<input id="name" maxlength="24" autocomplete="given-name"></label><button class="main">Save name</button><span id="tick" role="img" aria-label="Name saved" hidden>✓</span></form>
+<form id="af"><label>Add your own area<input id="area" maxlength="30" required></label><button class="main">Add area</button><span id="areamsg" role="status" style="align-self:center;font-weight:800"></span></form>
 <form id="f">
 <label>Your goal<input id="goal" maxlength="90" required placeholder="Pass all my maths units"></label>
-<label>Area<select id="cat"><option>Studies</option><option>Career</option><option>Business</option><option>Money</option><option>Health</option><option>Fitness</option><option>Faith</option><option>Self growth</option><option>Family</option><option>Friends</option><option>Relationship</option><option>Home</option><option>Travel</option><option>Fun and hobbies</option><option>Giving back</option></select></label>
+<div><label>Area<select id="cat"><option>Studies</option><option>Career</option><option>Business</option><option>Money</option><option>Health</option><option>Fitness</option><option>Faith</option><option>Self growth</option><option>Family</option><option>Friends</option><option>Relationship</option><option>Home</option><option>Travel</option><option>Fun and hobbies</option><option>Giving back</option></select></label><button type="button" id="delarea" style="background:none;border:0;padding:4px 0;font-size:.8rem;text-decoration:underline">Remove this area</button></div>
 <label>Photo (optional)<input id="photo" type="file" accept="image/*"></label>
 <button class="main" id="add">Pin goal</button>
 </form>
 <div id="msg" role="status"></div>
 <div id="board"></div>
 <button id="save" class="main" hidden>Save board as image</button>
+<footer style="margin-top:32px;text-align:center;font-size:10px;opacity:.45">Ahadi creations</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),KEY="vision2027";
@@ -56,7 +64,7 @@ try{goals=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
 const say=t=>$("msg").textContent=t;
 function store(){try{localStorage.setItem(KEY,JSON.stringify(goals));return true}catch(e){say("Couldn’t save in this browser. Save the board as an image to keep it.");return false}}
 function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
-const color=c=>colors[Math.max(0,[...$("cat").options].findIndex(o=>o.value===c))%colors.length];
+const color=c=>colors[[...c].reduce((t,ch)=>t+ch.charCodeAt(0),0)%colors.length];
 const old={"Studies and career":"Studies","Family and friends":"Family","Faith and growth":"Faith","Travel and fun":"Travel"};
 goals.forEach(g=>g.cat=old[g.cat]||g.cat);
 function render(){
@@ -67,7 +75,7 @@ function render(){
     if(g.img){const m=el("img");m.src=g.img;m.alt="";n.append(m)}
     n.append(el("p",g.text),el("div",g.cat));
     const ed=el("button","Edit"),rm=el("button","Remove");
-    ed.onclick=()=>{editing=g;$("goal").value=g.text;$("cat").value=g.cat;$("add").textContent="Save changes";$("goal").focus()};
+    ed.onclick=()=>{editing=g;$("goal").value=g.text;if(!find(g.cat))$("cat").append(el("option",g.cat));$("cat").value=g.cat;$("add").textContent="Save changes";$("goal").focus()};
     rm.onclick=()=>{if(rm.textContent==="Remove"){rm.textContent="Tap again to remove";return}goals.splice(i,1);if(editing===g)reset();store();render()};
     n.append(ed,rm);b.append(n)});
   $("save").hidden=!goals.length;
@@ -76,8 +84,33 @@ const title=()=>who?who+"’s 2027 vision board":"My 2027 vision board";
 let who="";
 try{who=localStorage.getItem("vision2027name")||""}catch(e){}
 $("name").value=who;$("title").textContent=title();
-$("nf").onsubmit=e=>{e.preventDefault();who=$("name").value.trim();$("title").textContent=title();
-  try{localStorage.setItem("vision2027name",who);say(who?"Name saved.":"Name cleared.")}catch(x){say("Couldn’t save your name in this browser.")}};
+$("name").oninput=()=>$("tick").hidden=true;
+$("nf").onsubmit=e=>{e.preventDefault();$("tick").hidden=true;who=$("name").value.trim();$("title").textContent=title();
+  try{localStorage.setItem("vision2027name",who);say(who?"Name saved.":"Name cleared.");$("tick").hidden=!who}catch(x){say("Couldn’t save your name in this browser.")}};
+let areas=[];
+try{areas=JSON.parse(localStorage.getItem("vision2027areas"))||[]}catch(e){}
+const find=n=>[...$("cat").options].find(o=>o.value.toLowerCase()===n.toLowerCase());
+areas.forEach(a=>{if(!find(a))$("cat").append(el("option",a))});
+$("area").oninput=()=>$("areamsg").textContent="";
+$("af").onsubmit=e=>{e.preventDefault();say("");$("areamsg").textContent="";const n=$("area").value.trim();$("area").dataset.last=n;if(!n)return;
+  const had=find(n);
+  if(had){$("cat").value=had.value;say("That area is already in the list.")}
+  else{$("cat").append(el("option",n));$("cat").value=n;areas.push(n);
+    try{localStorage.setItem("vision2027areas",JSON.stringify(areas));$("areamsg").textContent="✓ Area added"}catch(x){say("Area added, but it couldn’t be saved in this browser.")}}
+  $("area").value=""};
+let removed=[];
+try{removed=JSON.parse(localStorage.getItem("vision2027removed"))||[]}catch(e){}
+removed.forEach(n=>{const o=find(n);if(o&&$("cat").options.length>1)o.remove()});
+const keep=()=>{try{localStorage.setItem("vision2027areas",JSON.stringify(areas));localStorage.setItem("vision2027removed",JSON.stringify(removed));return true}catch(x){return false}};
+const disarm=()=>$("delarea").textContent="Remove this area";
+let armed="";
+$("cat").onchange=disarm;
+$("delarea").onclick=()=>{const o=$("cat").selectedOptions[0];
+  if($("cat").options.length<2){say("Keep at least one area in the list.");return}
+  if($("delarea").textContent==="Remove this area"||armed!==o.value){armed=o.value;$("delarea").textContent="Tap again to remove “"+o.value+"”";return}
+  const n=o.value;o.remove();areas=areas.filter(a=>a!==n);removed.push(n);disarm();
+  say(keep()?"Area removed.":"Area removed, but the change couldn’t be saved in this browser.")};
+$("af").addEventListener("submit",()=>{const n=$("area").dataset.last;if(!n)return;removed=removed.filter(a=>a.toLowerCase()!==n.toLowerCase());keep();disarm()});
 function reset(){editing=null;$("f").reset();$("add").textContent="Pin goal"}
 const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 async function shrink(file){
@@ -126,6 +159,16 @@ $("save").onclick=async()=>{
   },"image/png");
 };
 render();
+</script>
+<script>
+(()=>{const r=document.documentElement,b=document.getElementById("theme"),mq=matchMedia("(prefers-color-scheme: dark)");
+const dark=()=>r.dataset.theme?r.dataset.theme==="dark":mq.matches;
+const label=()=>b.textContent=dark()?"Light mode":"Dark mode";
+try{const t=localStorage.getItem("vision2027theme");r.dataset.theme=t||"light"}catch(e){r.dataset.theme="light"}
+b.onclick=()=>{r.dataset.theme=dark()?"light":"dark";try{localStorage.setItem("vision2027theme",r.dataset.theme)}catch(e){}label()};
+mq.addEventListener("change",label);
+new MutationObserver(label).observe(r,{attributeFilter:["data-theme"]});
+label()})();
 </script>
 </body>
 </html>
