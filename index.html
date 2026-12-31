@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My 2027 vision board</title>
+<meta name="description" content="A 2027 vision board maker. Add goals with photos under life areas, see them pinned as colorful notes, and save the board as an image. A goal planner and new year collage tool.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3cfb3;--ink:#40201a;--panel:#fce8d8;--line:#b9775b;--btn:#9e2f24;--btnink:#fff1e4;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#2b1412;--ink:#f8dfcc;--panel:#43211c;--line:#8a4f3d;--btn:#e3a23c;--btnink:#2b1412;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#2b1412;--ink:#f8dfcc;--panel:#43211c;--line:#8a4f3d;--btn:#e3a23c;--btnink:#2b1412;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px}
+h1{font-size:clamp(2.4rem,9vw,4.5rem);line-height:.95;margin:0 0 8px;font-weight:800}
+form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));background:var(--panel);padding:16px;border-radius:8px;margin:20px 0}
+label{display:grid;gap:4px;font-size:.9rem}
+input,select,button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px;min-width:0}
+button{cursor:pointer}
+.main{background:var(--btn);color:var(--btnink);border-color:var(--btn);font-weight:800}
+:focus-visible{outline:3px solid #d9661f;outline-offset:2px}
+#board{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin:24px 0}
+.note{position:relative;padding:22px 14px 12px;color:#40201a;box-shadow:0 6px 12px #0003;transform:rotate(-1.2deg);overflow-wrap:anywhere}
+.note:nth-child(even){transform:rotate(1.4deg)}
+.note:before{content:"";position:absolute;top:7px;left:50%;width:13px;height:13px;border-radius:50%;background:#7d1f2a}
+.note img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.note p{margin:8px 0;font-size:1.25rem;font-weight:800;line-height:1.2}
+.note button{background:none;border:0;padding:4px 10px 4px 0;text-decoration:underline;font-size:.85rem}
+#msg{min-height:1.5em}
+h1{font-family:Caveat,cursive;font-weight:700;line-height:1.05;color:var(--btn)}
+.note p{font-family:Caveat,cursive;font-weight:700;font-size:1.75rem}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">My 2027 vision board</h1>
+<div>Pin what you want this year to hold. Your board stays in this browser.</div>
+<form id="nf"><label>Your name<input id="name" maxlength="24" autocomplete="given-name"></label><button class="main">Save name</button></form>
+<form id="f">
+<label>Your goal<input id="goal" maxlength="90" required placeholder="Pass all my maths units"></label>
+<label>Area<select id="cat"><option>Studies</option><option>Career</option><option>Business</option><option>Money</option><option>Health</option><option>Fitness</option><option>Faith</option><option>Self growth</option><option>Family</option><option>Friends</option><option>Relationship</option><option>Home</option><option>Travel</option><option>Fun and hobbies</option><option>Giving back</option></select></label>
+<label>Photo (optional)<input id="photo" type="file" accept="image/*"></label>
+<button class="main" id="add">Pin goal</button>
+</form>
+<div id="msg" role="status"></div>
+<div id="board"></div>
+<button id="save" class="main" hidden>Save board as image</button>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY="vision2027";
+const colors=["#f2bd4e","#f4a183","#e9b0a6","#f7d08a","#dfa06e","#f9dcc4"];
+let goals=[],editing=null;
+try{goals=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const say=t=>$("msg").textContent=t;
+function store(){try{localStorage.setItem(KEY,JSON.stringify(goals));return true}catch(e){say("Couldn’t save in this browser. Save the board as an image to keep it.");return false}}
+function el(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
+const color=c=>colors[Math.max(0,[...$("cat").options].findIndex(o=>o.value===c))%colors.length];
+const old={"Studies and career":"Studies","Family and friends":"Family","Faith and growth":"Faith","Travel and fun":"Travel"};
+goals.forEach(g=>g.cat=old[g.cat]||g.cat);
+function render(){
+  const b=$("board");b.replaceChildren();
+  if(!goals.length)b.append(el("div","Your board is empty. Type your first goal above."));
+  goals.forEach((g,i)=>{
+    const n=el("div");n.className="note";n.style.background=color(g.cat);
+    if(g.img){const m=el("img");m.src=g.img;m.alt="";n.append(m)}
+    n.append(el("p",g.text),el("div",g.cat));
+    const ed=el("button","Edit"),rm=el("button","Remove");
+    ed.onclick=()=>{editing=g;$("goal").value=g.text;$("cat").value=g.cat;$("add").textContent="Save changes";$("goal").focus()};
+    rm.onclick=()=>{if(rm.textContent==="Remove"){rm.textContent="Tap again to remove";return}goals.splice(i,1);if(editing===g)reset();store();render()};
+    n.append(ed,rm);b.append(n)});
+  $("save").hidden=!goals.length;
+}
+const title=()=>who?who+"’s 2027 vision board":"My 2027 vision board";
+let who="";
+try{who=localStorage.getItem("vision2027name")||""}catch(e){}
+$("name").value=who;$("title").textContent=title();
+$("nf").onsubmit=e=>{e.preventDefault();who=$("name").value.trim();$("title").textContent=title();
+  try{localStorage.setItem("vision2027name",who);say(who?"Name saved.":"Name cleared.")}catch(x){say("Couldn’t save your name in this browser.")}};
+function reset(){editing=null;$("f").reset();$("add").textContent="Pin goal"}
+const load=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function shrink(file){
+  const url=URL.createObjectURL(file),i=await load(url),c=el("canvas");
+  c.width=480;c.height=360;
+  const s=Math.max(480/i.width,360/i.height);
+  c.getContext("2d").drawImage(i,(480-i.width*s)/2,(360-i.height*s)/2,i.width*s,i.height*s);
+  URL.revokeObjectURL(url);return c.toDataURL("image/jpeg",.75);
+}
+$("f").onsubmit=async e=>{
+  e.preventDefault();say("");
+  const text=$("goal").value.trim(),cat=$("cat").value,file=$("photo").files[0];
+  if(!text)return say("Type a goal first.");
+  let img="";
+  try{if(file)img=await shrink(file)}catch(x){return say("That photo couldn’t be opened. Try a JPG or PNG.")}
+  if(editing)Object.assign(editing,{text,cat},img?{img}:{});else goals.push({text,cat,img});
+  reset();render();store();
+};
+$("save").onclick=async()=>{
+  const cols=3,W=400,H=520,c=el("canvas");
+  c.width=cols*W+40;c.height=Math.ceil(goals.length/cols)*H+140;
+  await document.fonts.load("700 72px Caveat").catch(()=>{});
+  const x=c.getContext("2d");x.fillStyle="#6e2a22";x.fillRect(0,0,c.width,c.height);
+  x.font="700 72px Caveat,cursive";x.fillStyle="#fce8d8";x.fillText(title(),40,92,c.width-80);
+  for(const [i,g] of goals.entries()){
+    const px=40+(i%cols)*W,py=130+Math.floor(i/cols)*H;
+    x.fillStyle=color(g.cat);x.fillRect(px,py,360,500);
+    x.fillStyle="#40201a";let y=py+45;
+    if(g.img){x.drawImage(await load(g.img),px+20,py+20,320,240);y=py+300}
+    x.font="800 28px 'Bricolage Grotesque',sans-serif";
+    let line="";
+    for(const ch of g.text){
+      if(x.measureText(line+ch).width>320){
+        const cut=line.lastIndexOf(" ");
+        x.fillText(cut>0?line.slice(0,cut):line,px+20,y);y+=32;
+        line=cut>0?line.slice(cut+1):"";
+      }
+      line+=ch;
+    }
+    x.fillText(line,px+20,y);
+    x.font="20px sans-serif";x.fillText(g.cat,px+20,py+480);
+  }
+  c.toBlob(blob=>{
+    const a=el("a");a.href=URL.createObjectURL(blob);a.download="vision-board-2027.png";document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);say("Image download started.")
+  },"image/png");
+};
+render();
+</script>
+</body>
+</html>
